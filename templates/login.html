@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Vault | Login</title>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        
+        .login-box {
+            border: 2px solid #00ff00;
+            padding: 40px;
+            box-shadow: 0 0 20px #00ff00;
+            text-align: center;
+        }
+        
+        input {
+            background: black;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 10px;
+            margin: 10px 0;
+            width: 100%;
+        }
+        
+        button {
+            background: #00ff00;
+            color: black;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-box">
+        <h1>SYSTEM LOCKED</h1>
+        <p>Enter Master Password</p>
+        <form method="POST" action="/login">
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">AUTHENTICATE</button>
+        </form>
+    </div>
+</body>
+
+</html>

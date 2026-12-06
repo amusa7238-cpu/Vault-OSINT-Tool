@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Vault | OSINT Tool</title>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #00ff00;
+            /* Hacker Green */
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 40px;
+        }
+        
+        h1 {
+            border-bottom: 2px solid #00ff00;
+            padding-bottom: 10px;
+        }
+        
+        .container {
+            border: 1px solid #00ff00;
+            padding: 20px;
+            box-shadow: 0 0 10px #00ff00;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>VAULT // SYSTEM ONLINE</h1>
+        <p>Access Level: Administrator</p>
+        <h2>Add a New Note</h2>
+        <form action="/add" method="POST">
+            <input type="text" name="title" placeholder="Note Title" required style="background: black; color: #00ff00; border: 1px solid #00ff00; padding: 10px; width: 100%; margin-bottom: 10px;">
+            <textarea name="content" placeholder="Note Content" required style="background: black; color: #00ff00; border: 1px solid #00ff00; padding: 10px; width: 100%; height: 100px; margin-bottom: 10px;"></textarea>
+            <button type="submit" style="background: #00ff00; color: black; border: none; padding: 10px 20px; font-weight: bold; cursor: pointer;">SAVE TO VAULT</button>
+        </form>
+
+        <hr style="border-color: #00ff00; margin: 20px 0;">
+        <h2>Current Notes:</h2>
+        <ul>
+            <!-- This is a Jinja loop. It goes through every note we sent from Python -->
+            {% for note in notes %}
+            <li style="margin-bottom: 15px;">
+                <strong>Title: {{ note[1] }}</strong><br>
+                <span>{{ note[2] }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</body>
+
+</html>
