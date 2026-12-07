@@ -46,6 +46,12 @@
             <li style="margin-bottom: 15px;">
                 <strong>Title: {{ note[1] }}</strong><br>
                 <span>{{ note[2] }}</span>
+                <!-- EDIT BUTTON -->
+                <a href="/edit/{{ note[0] }}" style="color: yellow; text-decoration: none; font-size: 12px; font-weight: bold; margin-right: 10px;">[ EDIT ]</a>
+
+                <!-- DELETE BUTTON -->
+                <a href="/delete/{{ note[0] }}" style="color: red; text-decoration: none; font-size: 12px; font-weight: bold;">[ DELETE ]</a>
+
             </li>
             {% endfor %}
         </ul>

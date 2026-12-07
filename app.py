@@ -27,19 +27,15 @@ conn.close()
 
 @app.route('/')
 def home():
-    # 1. Check if user is logged in
+    # Check if user is logged in
     if not session.get('logged_in'):
         return redirect('/login')
         
-    # 2. Connect to the database
     conn = sqlite3.connect('vault.db')
     cursor = conn.cursor()
-    
-    # 3. Get all the encrypted notes
     cursor.execute("SELECT * FROM notes")
     encrypted_notes = cursor.fetchall()
     
-    # 4. Decrypt them so the HTML can read them
     all_notes = []
     for note in encrypted_notes:
         decrypted_title = cipher.decrypt(note[1].encode()).decode()
@@ -47,34 +43,70 @@ def home():
         all_notes.append((note[0], decrypted_title, decrypted_content))
         
     conn.close()
-    
-    # 5. Send them to the HTML file
     return render_template('index.html', notes=all_notes)
 
 
 @app.route('/add', methods=['POST'])
 def add_note():
-    # Check if user is logged in
     if not session.get('logged_in'):
         return redirect('/login')
         
-    # 1. Get the data from the HTML form
     raw_title = request.form['title']
     raw_content = request.form['content']
     
-    # 2. Encrypt it immediately
     note_title = cipher.encrypt(raw_title.encode()).decode()
     note_content = cipher.encrypt(raw_content.encode()).decode()
     
-    # 3. Save the encrypted gibberish to the database
     conn = sqlite3.connect('vault.db')
     cursor = conn.cursor()
     cursor.execute("INSERT INTO notes (title, content) VALUES (?, ?)", (note_title, note_content))
     conn.commit()
     conn.close()
-    
-    # 4. Refresh the page
     return redirect('/')
+
+
+@app.route('/delete/<int:note_id>')
+def delete_note(note_id):
+    if not session.get('logged_in'):
+        return redirect('/login')
+        
+    conn = sqlite3.connect('vault.db')
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+    conn.commit()
+    conn.close()
+    return redirect('/')
+
+
+@app.route('/edit/<int:note_id>', methods=['GET', 'POST'])
+def edit_note(note_id):
+    if not session.get('logged_in'):
+        return redirect('/login')
+        
+    conn = sqlite3.connect('vault.db')
+    cursor = conn.cursor()
+    
+    if request.method == 'POST':
+        new_title = request.form['title']
+        new_content = request.form['content']
+        
+        enc_title = cipher.encrypt(new_title.encode()).decode()
+        enc_content = cipher.encrypt(new_content.encode()).decode()
+        
+        cursor.execute("UPDATE notes SET title = ?, content = ? WHERE id = ?", (enc_title, enc_content, note_id))
+        conn.commit()
+        conn.close()
+        return redirect('/')
+        
+    else:
+        cursor.execute("SELECT * FROM notes WHERE id = ?", (note_id,))
+        encrypted_note = cursor.fetchone()
+        conn.close()
+        
+        dec_title = cipher.decrypt(encrypted_note[1].encode()).decode()
+        dec_content = cipher.decrypt(encrypted_note[2].encode()).decode()
+        
+        return render_template('edit.html', note=(encrypted_note[0], dec_title, dec_content))
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -84,7 +116,6 @@ def login():
         password_bytes = password.encode()
         hashed_input = hashlib.sha256(password_bytes).hexdigest()
         
-        # Read the saved master hash
         with open("master.hash", "r") as f:
             saved_hash = f.read()
             
