@@ -83,7 +83,6 @@ def add_note():
     
     return redirect('/')
 
-
 @app.route('/delete/<int:note_id>')
 def delete_note(note_id):
     if not session.get('logged_in'):
@@ -91,9 +90,24 @@ def delete_note(note_id):
         
     conn = sqlite3.connect('vault.db')
     cursor = conn.cursor()
+    
+    # 1. Look up the note to find out if it has an attachment
+    cursor.execute("SELECT filename FROM notes WHERE id = ?", (note_id,))
+    result = cursor.fetchone()
+    
+    if result:
+        filename = result[0]
+        # 2. If there is an attachment, delete the physical file from the hard drive
+        if filename:
+            file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            if os.path.exists(file_path):
+                os.remove(file_path)
+                
+    # 3. Delete the note from the database
     cursor.execute("DELETE FROM notes WHERE id = ?", (note_id,))
     conn.commit()
     conn.close()
+    
     return redirect('/')
 
 
