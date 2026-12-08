@@ -126,7 +126,30 @@ def edit_note(note_id):
         enc_title = cipher.encrypt(new_title.encode()).decode()
         enc_content = cipher.encrypt(new_content.encode()).decode()
         
-        cursor.execute("UPDATE notes SET title = ?, content = ? WHERE id = ?", (enc_title, enc_content, note_id))
+        # 1. Get the old filename from the database
+        cursor.execute("SELECT filename FROM notes WHERE id = ?", (note_id,))
+        old_filename = cursor.fetchone()[0]
+        
+        # 2. Check if a new file was uploaded
+        file = request.files.get('file')
+        if file and file.filename != '':
+            # If yes, save the new file
+            new_filename = file.filename
+            file.save(os.path.join(app.config['UPLOAD_FOLDER'], new_filename))
+            # And delete the old file to save space
+            if old_filename:
+                old_file_path = os.path.join(app.config['UPLOAD_FOLDER'], old_filename)
+                if os.path.exists(old_file_path):
+                    os.remove(old_file_path)
+            # Set the filename to the new one
+            final_filename = new_filename
+        else:
+            # If no new file, keep the old filename
+            final_filename = old_filename
+            
+        # 3. Update the note with the new text and the correct filename
+        cursor.execute("UPDATE notes SET title = ?, content = ?, filename = ? WHERE id = ?", 
+                       (enc_title, enc_content, final_filename, note_id))
         conn.commit()
         conn.close()
         return redirect('/')
@@ -140,7 +163,6 @@ def edit_note(note_id):
         dec_content = cipher.decrypt(encrypted_note[2].encode()).decode()
         
         return render_template('edit.html', note=(encrypted_note[0], dec_title, dec_content, encrypted_note[3]))
-
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
