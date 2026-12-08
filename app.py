@@ -7,6 +7,11 @@ import hashlib
 app = Flask(__name__)
 app.secret_key = 'super_secret_hacker_key'
 
+# --- SETUP UPLOAD FOLDER ---
+UPLOAD_FOLDER = os.path.join(app.root_path, 'static', 'uploads')
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
 # --- LOAD THE SECURITY KEY ---
 with open("secret.key", "rb") as key_file:
     key = key_file.read()
@@ -18,7 +23,8 @@ conn.execute('''
     CREATE TABLE IF NOT EXISTS notes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT,
-        content TEXT
+        content TEXT,
+        filename TEXT
     )
 ''')
 conn.commit()
@@ -27,23 +33,29 @@ conn.close()
 
 @app.route('/')
 def home():
-    # Check if user is logged in
     if not session.get('logged_in'):
         return redirect('/login')
         
+    # 1. Get the search query from the URL
+    search_query = request.args.get('search', '').lower()
+    
     conn = sqlite3.connect('vault.db')
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM notes")
     encrypted_notes = cursor.fetchall()
+    conn.close()
     
     all_notes = []
     for note in encrypted_notes:
         decrypted_title = cipher.decrypt(note[1].encode()).decode()
         decrypted_content = cipher.decrypt(note[2].encode()).decode()
-        all_notes.append((note[0], decrypted_title, decrypted_content))
         
-    conn.close()
-    return render_template('index.html', notes=all_notes)
+        # 2. Filter: If search is empty OR the word is in title/content
+        if search_query == "" or search_query in decrypted_title.lower() or search_query in decrypted_content.lower():
+            all_notes.append((note[0], decrypted_title, decrypted_content, note[3]))
+            
+    # 3. Send both notes and the search term to the HTML
+    return render_template('index.html', notes=all_notes, search=search_query)
 
 
 @app.route('/add', methods=['POST'])
@@ -57,11 +69,18 @@ def add_note():
     note_title = cipher.encrypt(raw_title.encode()).decode()
     note_content = cipher.encrypt(raw_content.encode()).decode()
     
+    file = request.files['file']
+    filename = ""
+    if file and file.filename != '':
+        filename = file.filename
+        file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+    
     conn = sqlite3.connect('vault.db')
     cursor = conn.cursor()
-    cursor.execute("INSERT INTO notes (title, content) VALUES (?, ?)", (note_title, note_content))
+    cursor.execute("INSERT INTO notes (title, content, filename) VALUES (?, ?, ?)", (note_title, note_content, filename))
     conn.commit()
     conn.close()
+    
     return redirect('/')
 
 
@@ -106,7 +125,7 @@ def edit_note(note_id):
         dec_title = cipher.decrypt(encrypted_note[1].encode()).decode()
         dec_content = cipher.decrypt(encrypted_note[2].encode()).decode()
         
-        return render_template('edit.html', note=(encrypted_note[0], dec_title, dec_content))
+        return render_template('edit.html', note=(encrypted_note[0], dec_title, dec_content, encrypted_note[3]))
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -126,6 +145,12 @@ def login():
             return "ACCESS DENIED. <a href='/login'>Try again</a>"
             
     return render_template('login.html')
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect('/login')
 
 
 if __name__ == '__main__':
